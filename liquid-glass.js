@@ -1,7 +1,6 @@
 /**
- * Liquid glass nav — dual template:
- *   WebKit/mobile: simple-liquid-glass css-only fallback (blur + saturate + gradient)
- *   Chromium: kube.io SDF displacement + chromatic edge refraction
+ * Liquid glass — rounded-rect SDF displacement + edge chromatic aberration.
+ * kube.io/blog/liquid-glass-css-svg
  */
 (function () {
   const BEZEL = 36;
@@ -213,21 +212,24 @@
   }
 
   function supportsSvgBackdrop() {
-    return (
-      CSS.supports('backdrop-filter', 'url(#liquid-glass)') ||
-      CSS.supports('-webkit-backdrop-filter', 'url(#liquid-glass)')
-    );
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;backdrop-filter:url(#liquid-glass)';
+    document.body.appendChild(probe);
+    const ok = getComputedStyle(probe).backdropFilter.includes('url');
+    probe.remove();
+    return ok;
   }
 
   function init() {
     const glass = document.querySelector('.nav-glass');
     if (!glass) return;
 
-    if (!supportsSvgBackdrop()) return;
-
     injectFilter();
     updateMap();
-    glass.classList.add('liquid-glass--refract');
+
+    if (supportsSvgBackdrop()) {
+      glass.classList.add('liquid-glass--refract');
+    }
 
     let resizeTimer;
     window.addEventListener('resize', () => {
