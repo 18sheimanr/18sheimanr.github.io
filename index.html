@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="preload" as="image" href="animoji-sheet.webp">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,6 +126,7 @@
       display: block;
       -webkit-transform: translateZ(0);
       transform: translateZ(0);
+      image-rendering: auto;
     }
 
     .hero-name {
@@ -649,7 +651,7 @@
   <section class="hero" id="top">
     <div class="hero-inner">
       <div class="hero-video-wrap" data-reveal>
-        <img class="hero-video" src="animoji.webp" alt="Robert Sheiman memoji" width="288" height="319" decoding="async">
+        <canvas class="hero-video" width="288" height="319" role="img" aria-label="Robert Sheiman memoji"></canvas>
       </div>
       <h1 class="hero-name"><span class="letter">R</span><span class="letter">o</span><span class="letter">b</span><span class="letter">e</span><span class="letter">r</span><span class="letter">t</span> <span class="letter">S</span><span class="letter">h</span><span class="letter">e</span><span class="letter">i</span><span class="letter">m</span><span class="letter">a</span><span class="letter">n</span></h1>
       <p class="hero-subtitle" data-reveal>Software Engineer · AI/ML · B.S. Chemical Engineering</p>
@@ -835,10 +837,70 @@
     revealOnScroll(".journey-section [data-reveal]");
     revealOnScroll("footer [data-reveal]");
 
-    /* ── Contact quote typing ── */
     function prefersReducedMotion() {
       return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
+
+    /* ── Hero memoji sprite sheet ── */
+    function initAnimojiSprite() {
+      const canvas = document.querySelector(".hero-video");
+      if (!canvas || canvas.tagName !== "CANVAS") return;
+
+      const COLS = 20;
+      const FRAME_W = 288;
+      const FRAME_H = 319;
+      const FRAME_COUNT = 292;
+      const FPS = 30;
+
+      const ctx = canvas.getContext("2d");
+      const img = new Image();
+      img.src = "animoji-sheet.webp";
+
+      let startTime = null;
+      let rafId = 0;
+      let visible = true;
+
+      function drawFrame(index) {
+        const col = index % COLS;
+        const row = Math.floor(index / COLS);
+        ctx.clearRect(0, 0, FRAME_W, FRAME_H);
+        ctx.drawImage(
+          img,
+          col * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H,
+          0, 0, FRAME_W, FRAME_H
+        );
+      }
+
+      function tick(now) {
+        if (!visible) return;
+        if (prefersReducedMotion()) {
+          drawFrame(0);
+          return;
+        }
+        if (startTime === null) startTime = now;
+        const index = Math.floor(((now - startTime) / 1000) * FPS) % FRAME_COUNT;
+        drawFrame(index);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function start() {
+        cancelAnimationFrame(rafId);
+        startTime = null;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      img.decode().then(start).catch(start);
+
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) start();
+        else cancelAnimationFrame(rafId);
+      }, { threshold: 0 }).observe(canvas);
+    }
+
+    initAnimojiSprite();
+
+    /* ── Contact quote typing ── */
 
     function typeInto(el, text, { msPerChar = 22, jitter = 14, onDone } = {}) {
       let i = 0;
