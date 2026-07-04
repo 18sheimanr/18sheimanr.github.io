@@ -1,4 +1,6 @@
-/* Liquid glass nav — kube.io convex bezel + backdrop-filter */
+/* Liquid glass nav
+ * WebKit / mobile fallback: lucaperullo/simple-liquid-glass (css-only path)
+ * Chromium refraction: kube.io/blog/liquid-glass-css-svg */
 
 nav {
   display: contents;
@@ -12,16 +14,57 @@ nav {
   height: var(--nav-height);
   z-index: 1000;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.42);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  isolation: isolate;
+  overflow: hidden;
+
+  /* simple-liquid-glass fallback — blur + saturation + gradient tint + rim */
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.12) 11%,
+    rgba(255, 255, 255, 0.03) 46%,
+    rgba(255, 255, 255, 0) 80%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(11px) saturate(180%);
+  -webkit-backdrop-filter: blur(11px) saturate(180%);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.10),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
+/* simple-liquid-glass gradient border */
+.nav-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    315deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(120, 120, 120, 0) 30%,
+    rgba(120, 120, 120, 0) 70%,
+    rgba(255, 255, 255, 0.55) 100%
+  ) border-box;
+  mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  border: 1px solid transparent;
+}
+
+/* kube.io SDF displacement + chromatic edge — Chromium only */
 .nav-glass.liquid-glass--refract {
   background: rgba(255, 255, 255, 0.26);
   backdrop-filter: blur(4px) saturate(195%) brightness(1.03) url(#liquid-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(4px) saturate(195%) brightness(1.03) url(#liquid-glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.nav-glass.liquid-glass--refract::before {
+  display: none;
 }
 
 .nav-glass__specular {
@@ -62,7 +105,9 @@ nav {
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    box-shadow: none;
   }
+  .nav-glass::before { display: none; }
   .nav-glass__specular { display: none; }
 }
 
